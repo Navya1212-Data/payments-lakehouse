@@ -1,0 +1,22 @@
+[project]
+name = "payments-lakehouse"
+version = "0.1.0"
+description = "Multi-currency payments lakehouse on Databricks (medallion, Delta, Unity Catalog)"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+src = ["src", "tests"]
+extend-exclude = ["notebooks"]  # Databricks notebooks rely on injected globals (spark, dbutils)
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["payments_lakehouse"]
