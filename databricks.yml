@@ -1,0 +1,27 @@
+# Declarative Automation Bundle (formerly Databricks Asset Bundle).
+# Deploy from the workspace UI (Git folder -> databricks.yml -> Deploy) or `databricks bundle deploy -t dev`.
+bundle:
+  name: multicurrency_payments_lakehouse
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: Unity Catalog catalog that holds all layers (Free Edition default is `workspace`).
+    default: workspace
+
+targets:
+  dev:
+    mode: development  # prefixes resources with [dev <user>], pauses schedules
+    default: true
+
+  prod:
+    mode: production
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
+    run_as:
+      user_name: ${workspace.current_user.userName}
+    permissions:
+      - level: CAN_MANAGE
+        user_name: ${workspace.current_user.userName}
