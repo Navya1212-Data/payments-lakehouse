@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+spark-warehouse/
+metastore_db/
+derby.log
+.databricks/
+.vscode/
+.idea/
+local_landing/
