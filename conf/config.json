@@ -1,0 +1,54 @@
+{
+  "catalog": "workspace",
+  "schemas": {
+    "landing": "payments_landing",
+    "bronze": "payments_bronze",
+    "silver": "payments_silver",
+    "gold": "payments_gold"
+  },
+  "landing_volume": "raw",
+  "checkpoint_volume": "checkpoints",
+  "reporting_currency": "USD",
+  "currencies": {
+    "USD": "US Dollar",
+    "EUR": "Euro",
+    "GBP": "British Pound",
+    "INR": "Indian Rupee",
+    "JPY": "Japanese Yen",
+    "SGD": "Singapore Dollar",
+    "AUD": "Australian Dollar",
+    "CAD": "Canadian Dollar",
+    "CHF": "Swiss Franc"
+  },
+  "fx": {
+    "api_url": "https://api.frankfurter.dev/v2/providers/ecb/rates",
+    "base": "EUR",
+    "lookback_days": 120,
+    "revision_days": 7,
+    "timeout_seconds": 20,
+    "max_retries": 3,
+    "seed_file": "data/seed/fx_rates_ecb_seed.json"
+  },
+  "generator": {
+    "customers": 500,
+    "merchants": 80,
+    "txns_per_batch": 5000,
+    "days_back": 90,
+    "customer_change_rate": 0.05,
+    "new_customers_per_batch": 10,
+    "drift_from_batch": 2,
+    "seed": null,
+    "issue_rates": {
+      "exact_duplicate": 0.03,
+      "status_update": 0.05,
+      "null_field": 0.02,
+      "invalid_amount": 0.01,
+      "unknown_currency": 0.01,
+      "late_arrival": 0.04
+    }
+  },
+  "dq": {
+    "late_arrival_days": 2,
+    "max_quarantine_pct": 25.0
+  }
+}
