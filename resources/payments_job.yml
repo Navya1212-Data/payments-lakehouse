@@ -1,0 +1,89 @@
+resources:
+  jobs:
+    payments_lakehouse_job:
+      name: payments-lakehouse-medallion
+      description: Multi-currency payments lakehouse - bronze/silver/gold on serverless compute.
+      max_concurrent_runs: 1
+      timeout_seconds: 3600
+      queue:
+        enabled: true
+      schedule:
+        quartz_cron_expression: "0 0 6 * * ?"  # daily 06:00 UTC (ECB publishes ~16:00 CET the day before)
+        timezone_id: UTC
+        pause_status: UNPAUSED  # dev mode auto-pauses; prod runs daily
+      email_notifications:
+        on_failure:
+          - ${workspace.current_user.userName}
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: repo_root
+          default: ${workspace.file_path}
+        - name: run_id
+          default: "{{job.run_id}}"
+      # No cluster spec -> notebook tasks run on serverless jobs compute (the only option on Free Edition).
+      tasks:
+        - task_key: setup
+          notebook_task:
+            notebook_path: ../notebooks/00_setup.py
+          max_retries: 1
+          min_retry_interval_millis: 30000
+
+        - task_key: bronze_fx_api
+          depends_on: [{task_key: setup}]
+          notebook_task:
+            notebook_path: ../notebooks/01_ingest_fx_api.py
+          max_retries: 2
+          min_retry_interval_millis: 60000
+          retry_on_timeout: true
+
+        - task_key: generate_synthetic_data
+          depends_on: [{task_key: setup}]
+          notebook_task:
+            notebook_path: ../notebooks/02_generate_synthetic_data.py
+          max_retries: 0  # a retry would emit an extra batch
+
+        - task_key: bronze_autoloader
+          depends_on: [{task_key: generate_synthetic_data}]
+          notebook_task:
+            notebook_path: ../notebooks/03_bronze_autoloader.py
+          max_retries: 2
+          min_retry_interval_millis: 60000
+
+        - task_key: silver_fx
+          depends_on: [{task_key: bronze_fx_api}]
+          notebook_task:
+            notebook_path: ../notebooks/04a_silver_fx.py
+          max_retries: 2
+          min_retry_interval_millis: 30000
+
+        - task_key: silver_dimensions
+          depends_on: [{task_key: bronze_autoloader}]
+          notebook_task:
+            notebook_path: ../notebooks/04b_silver_dimensions.py
+          max_retries: 2
+          min_retry_interval_millis: 30000
+
+        - task_key: silver_transactions
+          depends_on: [{task_key: bronze_autoloader}]
+          notebook_task:
+            notebook_path: ../notebooks/04c_silver_transactions.py
+          max_retries: 2
+          min_retry_interval_millis: 30000
+
+        - task_key: gold
+          depends_on:
+            - task_key: silver_fx
+            - task_key: silver_dimensions
+            - task_key: silver_transactions
+          notebook_task:
+            notebook_path: ../notebooks/05_gold.py
+          max_retries: 2
+          min_retry_interval_millis: 30000
+
+        - task_key: optimize_and_dq
+          depends_on: [{task_key: gold}]
+          notebook_task:
+            notebook_path: ../notebooks/06_optimize_and_dq.py
+          max_retries: 1
+          min_retry_interval_millis: 30000
